@@ -1,6 +1,6 @@
 // TabCraft Studio PRO - Service Worker
 // Cache name — bump version to force cache refresh
-const CACHE_NAME = 'tabcraft-v2';
+const CACHE_NAME = 'tabcraft-v3';
 
 // Files to pre-cache (all local assets in the root)
 const PRECACHE_URLS = [
@@ -9,7 +9,10 @@ const PRECACHE_URLS = [
   './icon-192x192.png',
   './icon-512x512.png',
   './apple-touch-icon.png',
-  './favicon-32x32.png'
+  './favicon-32x32.png',
+  './vendor/tailwind.js',
+  './vendor/lucide.min.js',
+  './vendor/jspdf.umd.min.js'
 ];
 
 // External CDN resources to cache on first use

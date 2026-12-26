@@ -1,6 +1,6 @@
 // TabCraft Studio PRO - Service Worker
 // Cache name — bump version to force cache refresh
-const CACHE_NAME = 'tabcraft-v1';
+const CACHE_NAME = 'tabcraft-v2';
 
 // Files to pre-cache (all local assets in the root)
 const PRECACHE_URLS = [

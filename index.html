@@ -25,11 +25,23 @@
     <!-- ── Favicon ─────────────────────────────────────────────────── -->
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192x192.png">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+/* Modo leve (padrão Violino/Piano): automático em aparelho fraco, botão ⚡ ou ?lite=1 */
+window.LITE=(function(){try{
+  var q=new URLSearchParams(location.search).get('lite');
+  if(q==='1')return true; if(q==='0')return false;
+  var saved=localStorage.getItem('tabcraft-lite');
+  if(saved==='1')return true; if(saved==='0')return false;
+  return (navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+}catch(e){return false;}})();
+if(window.LITE)document.documentElement.classList.add('lite');
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
+        html.lite *,html.lite *::before,html.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;scroll-behavior:auto!important}
         body { font-family: 'Outfit', sans-serif; background-color: #080c14; color: #f3f4f6; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
         .mono-font { font-family: 'JetBrains Mono', monospace; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -82,6 +94,7 @@
             <button id="btn-save-project" class="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 shadow-lg shadow-indigo-500/20"><i data-lucide="save" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Salvar</span></button>
             <button id="btnPix" class="flex items-center gap-1 bg-teal-600/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 px-3 py-1.5 rounded-full text-xs font-semibold transition active:scale-95" title="Apoiar via PIX">☕ <span class="hidden sm:inline">PIX</span></button>
             <button id="btn-install-pwa" class="hidden items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 shadow-lg shadow-emerald-500/20" title="Instalar app na tela inicial"><i data-lucide="download" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Instalar</span></button>
+            <button id="liteBtn" class="p-2 text-slate-400 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl transition" title="Modo leve (celular fraco)">⚡</button>
             <button id="btn-open-library" class="p-2 text-slate-400 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl transition"><i data-lucide="folder-open" class="w-5 h-5"></i></button>
         </div>
     </header>
@@ -279,12 +292,12 @@
             const oscFund = audioCtx.createOscillator(); oscFund.type = 'triangle'; oscFund.frequency.setValueAtTime(effect === 'N' ? frequency * 2 : frequency, now);
             if (effect === 'V') { const vOsc = audioCtx.createOscillator(); const vGain = audioCtx.createGain(); vOsc.frequency.setValueAtTime(6.0, now); vGain.gain.setValueAtTime(frequency * 0.03, now); vOsc.connect(vGain); vGain.connect(oscFund.frequency); vOsc.start(now); setTimeout(() => { try { vOsc.stop(); } catch(e) {} }, maxDecay * 1000); }
             const oscHarms = []; const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(2200, now); oscFund.connect(filter);
-            [{ type: 'sawtooth', factor: 2, gain: 0.08, decayFactor: 0.6 }, { type: 'triangle', factor: 3, gain: 0.04, decayFactor: 0.45 }].forEach(cfg => {
+            (window.LITE ? [] : [{ type: 'sawtooth', factor: 2, gain: 0.08, decayFactor: 0.6 }, { type: 'triangle', factor: 3, gain: 0.04, decayFactor: 0.45 }]).forEach(cfg => {
                 const oH = audioCtx.createOscillator(); oH.type = cfg.type; oH.frequency.setValueAtTime(frequency * cfg.factor, now);
                 const gH = audioCtx.createGain(); gH.gain.setValueAtTime(cfg.gain, now); gH.gain.exponentialRampToValueAtTime(0.0001, now + (maxDecay * cfg.decayFactor));
                 oH.connect(gH); gH.connect(filter); oH.start(now); oscHarms.push(oH);
             });
-            if (effect !== 'H' && effect !== 'P') {
+            if (!window.LITE && effect !== 'H' && effect !== 'P') {
                 const nBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.04, audioCtx.sampleRate); const nData = nBuf.getChannelData(0);
                 for (let i = 0; i < nData.length; i++) nData[i] = Math.random() * 2 - 1; const nNode = audioCtx.createBufferSource(); nNode.buffer = nBuf;
                 const nFilter = audioCtx.createBiquadFilter(); nFilter.type = 'bandpass'; nFilter.frequency.setValueAtTime(800, now); const nGain = audioCtx.createGain(); nGain.gain.setValueAtTime(0.08, now); nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
@@ -312,7 +325,7 @@
             const container = document.getElementById('tab-scroll-container'); if (!container) return;
             const cell = document.querySelector(`.string-steps[data-string="0"] [data-step="${stepIndex}"]`); if (!cell) return;
             const cRect = container.getBoundingClientRect(); const cellRect = cell.getBoundingClientRect();
-            container.scrollBy({ left: (cellRect.left + cellRect.width / 2) - (cRect.left + cRect.width / 2), behavior: 'smooth' });
+            container.scrollBy({ left: (cellRect.left + cellRect.width / 2) - (cRect.left + cRect.width / 2), behavior: window.LITE ? 'auto' : 'smooth' });
         }
 
         // --- SAVE SYSTEM ---
@@ -483,7 +496,7 @@
             });
             document.getElementById('export-preview').innerText = fullText;
             document.getElementById('export-container').classList.remove('hidden');
-            document.getElementById('export-container').scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('export-container').scrollIntoView({ behavior: window.LITE ? 'auto' : 'smooth' });
             showToast("Visualização gerada!");
         });
 
@@ -855,6 +868,13 @@ document.getElementById('btnCopyPix').addEventListener('click', () => {
     setTimeout(() => { btn.innerHTML = orig; }, 2000);
   });
 });
+</script>
+
+<script>
+/* Modo leve: botão ⚡ guarda a escolha e reinicia */
+(function(){var b=document.getElementById('liteBtn');if(!b)return;
+  b.style.opacity=window.LITE?'1':'0.45'; b.title=window.LITE?'Modo leve ligado — tocar para desligar':'Modo leve desligado — tocar para ligar';
+  b.onclick=function(){try{localStorage.setItem('tabcraft-lite',window.LITE?'0':'1');}catch(e){} location.reload();};})();
 </script>
 </body>
 </html>
